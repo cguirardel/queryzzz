@@ -1,22 +1,46 @@
 
-import requests
+import requests         # for querying the API
+import pandas as pd     # the popular data management library
 # import numpy as np
 
-url = r'https://s5.fourmizzz.fr'
+url = r'https://s5.fourmizzz.fr' # adress of the API
+
+##
+
+class timestamp():
+    def __init__(self,stamp):
+        shortstamp = int(int(stamp)/100)
+        roundstamp = shortstamp*100
+
+        # basic properties
+        self.fullstamp = int(stamp)
+        self.shortstamp = shortstamp
+        self.roundstamp = roundstamp
+
+        # useful properties
+        self.year = int(str(stamp)[0:4])
+        self.month = int(str(stamp)[4:6])
+        self.day = int(str(stamp)[6:8])
+        self.hour = int(str(stamp)[8:10])
+        self.minute = int(str(stamp)[10:12])
 
 ##
 def full2short(timestamp):
+    """removes the minute of a timestamp"""
     short = int(int(timestamp)/100)
     return short
 
 def short2round(timestamp):
+    """sets the minute of the input minuteless timestamp to 00"""
     return 100*timestamp
 
 def full2round(timestamp):
+    """forgets the minut of the input timestamp and set it to 00"""
     short = full2short(timestamp)
     return short2round(short)
 
 def checkshort(timestamp):
+    """returns true if the input timestamp is in short format"""
     ts = int(timestamp)
     if ts < 2*10e8 : raise ValueError('too short for a short !')
     if ts > 3*10e10 : raise ValueError('too long for a long !')
@@ -95,7 +119,7 @@ def integrate(startdate,stopdate,playerlist = None):
 
 ##
 d1 = '2026-11-05-12h'
-d2 = '2026-11-12-12h'
+d2 = '2026-11-06-11h'
 
 tstart = int(f'{d1[:4]}{d1[5:7]}{d1[8:10]}{d1[11:13]}')
 tstop = int(f'{d2[:4]}{d2[5:7]}{d2[8:10]}{d2[11:13]}')
@@ -118,6 +142,7 @@ for name in p_dic:
     s = s+f'\t{name} : {p_dic[name]} ([color=#{color}]{d_dic[name]:+.0f}[/color])\n'
 
 print(s)
+print(fulld)
 
 
 
