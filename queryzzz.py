@@ -2,13 +2,21 @@
 import requests         # for querying the API
 import pandas as pd     # the popular data management library
 # import numpy as np
+import functools        # tools for writing classes
+import re               # regular expressions
+import time             # time handling functions
 
 url = r'https://s5.fourmizzz.fr' # adress of the API
+keys = ['id', 'alliance', 'pseudo', 'field', 'grade', 'masterPlayerId'] # other are available but I do not use them
 
 ##
 
+@functools.total_ordering
 class timestamp():
     def __init__(self,stamp):
+        if isinstance(stamp,timestamp): # handles the case when another timestamp object is given as input
+            stamp = stamp.fullstamp
+
         shortstamp = int(int(stamp)/100)
         roundstamp = shortstamp*100
 
@@ -24,28 +32,25 @@ class timestamp():
         self.hour = int(str(stamp)[8:10])
         self.minute = int(str(stamp)[10:12])
 
+    def __eq__(self, other):
+        return self.shortstamp == other.shortstamp
+
+
+    def __lt__(self, other):
+        return self.shortstamp < other.shortstamp
+
+    def __str__(self):
+        return str(self.fullstamp)
+
+def now():
+    return timestamp(time.strftime('%Y%m%d%H%M'))
+
+
+StartOfTime = timestamp(202610061600)
+EndOfTime = now()
 ##
-def full2short(timestamp):
-    """removes the minute of a timestamp"""
-    short = int(int(timestamp)/100)
-    return short
 
-def short2round(timestamp):
-    """sets the minute of the input minuteless timestamp to 00"""
-    return 100*timestamp
-
-def full2round(timestamp):
-    """forgets the minut of the input timestamp and set it to 00"""
-    short = full2short(timestamp)
-    return short2round(short)
-
-def checkshort(timestamp):
-    """returns true if the input timestamp is in short format"""
-    ts = int(timestamp)
-    if ts < 2*10e8 : raise ValueError('too short for a short !')
-    if ts > 3*10e10 : raise ValueError('too long for a long !')
-    return int(timestamp) < 2*10e10
-##
+## low level
 def queryzzz(qry):
     # qry = r'/api/exports/'  # liste des versions
     ans = requests.get(f'{url}{qry}')
@@ -60,73 +65,101 @@ def querylast():
     return ans
 # a = queryzzz()
 def queryversion(version):
-    if full2short(version) < 2026100616: raise ValueError(f'requested version is {version} API was not started at this date : /')
+    stamp = timestamp(version)
+    if stamp < StartOfTime: raise ValueError(f'requested version is {version} API was not started at this date : /')
     qry = f'/api/exports/players/?version={version}'
     ans = queryzzz(qry)
     return ans
 
-##
+## filters
+
 def filterdate(startdate,stopdate):
-    if checkshort(startdate): startdate = short2round(startdate)
-    if checkshort(stopdate): stopdate = short2round(stopdate)
+    """
+    Return a list with all version between [start and stop[
+    """
+    start = timestamp(startdate)
+    stop = timestamp(stopdate)
     versions = queryzzz(r'/api/exports/')['players']
-    vnum = []
+    ans = []
     for v in versions:
-        vi = int(v)
-        if vi >= startdate and vi <= stopdate:
-            vnum.append(vi)
-        elif vi < startdate : break # accelerate the process, date are read from most recent to oldest
-    return vnum
+        stamp = timestamp(v)
+        if stamp >= start and stamp < stop:
+            ans.append(stamp.fullstamp)
+        elif stamp < start : break # accelerate the process, date are read from most recent to oldest
+    return ans
 
-def findally(players, ally = 'SCF', playerlist = None):
-    filt = []
-    keys = ['pseudo', 'field', 'grade']
+def filter(players, playerlist = None, ally = None, rank_re = None):
+    """
+    given a list of players, will filter out any players that does not match the given filters
+        player sould be in playerlist
+        player's ally ahould be ally
+        players rank should match with rank_re
+    """
+    ans = []
     for p in players:
-        if p['alliance'] == ally :
-            if playerlist is not None and p['pseudo'] in playerlist :
-                pslice = {k:p[k] for k in keys}
-                filt.append(pslice)
-    return filt
 
-def integrate(startdate,stopdate,playerlist = None):
+        pflag = playerlist is None or (p['pseudo'] in playerlist)
+        aflag = ally is None or (p['alliance'] == ally)
+
+        if rank_re is not None : raise NotImplementedError('Work in progress...')
+        else : reflag = True
+
+        if pflag and aflag and reflag :
+            ans.append(p)
+    return ans
+
+##
+
+def aggregate_data(startdate = StartOfTime, stopdate=EndOfTime, playerlist = None, ally = None, rank_re = None):
+
+    # get corresponding versions names
     versions = filterdate(startdate,stopdate)
-    p_dic = {}
-    d_dic = {}
-    for version in versions :
-        players = findally(queryversion(version),ally='SCF', playerlist=playerlist)
-        s = 0
-        N = len(players)
-        for p in players :
-            name = p['pseudo']
-            field = p['field']
-            bois  = 2*field
-            s += bois/N
-            if name not in p_dic :
-                p_dic[name] = bois
-            else :
-                p_dic[name] += bois
 
+    playerinfo = []
+    for v in versions :
+        players = queryversion(v)  # get all players info
+        players = filter(players,playerlist, ally, rank_re) # keep interesting players only
         for p in players :
-            name = p['pseudo']
-            field = p['field']
-            bois  = 2*field
-            if name not in d_dic :
-                d_dic[name] = bois-s
-            else :
-                d_dic[name] += bois-s
-    return p_dic, d_dic
+            pv = p.copy()
+            pv['version'] = v
+            playerinfo.append(pv)
+    playerinfo = pd.DataFrame(playerinfo)
+    playerinfo.set_index(['version', 'id'], inplace = True)
+
+    playerinfo['prod'] = 2*playerinfo['field']
+
+    MasterMask = ~(pd.isna(playerinfo['masterPlayerId']))
+    for version, Id in playerinfo.index: # todo : faire en vectoriel, sans boucle : /
+        if MasterMask[version, Id]:
+            MasterId = playerinfo[version, Id]['masterPlayerId']
+            loot = playerinfo[version, Id]['prod'] * .2  # pour le moment. en vrai faudrait chopper la valeur d'eatble a puceron
+            playerinfo[version, Id]['prod'] -= loot
+            playerinfo[version, MasterId]['prod'] += loot
+
+    aggregated_field = playerinfo.groupby(level = [1])['prod'].sum()
+    aggregated_names = playerinfo.groupby(level = [1])['pseudo'].max()
+
+    aggregated_mean = playerinfo.groupby(level = [0])['prod'].mean()
+    diff = playerinfo['prod'] - aggregated_mean
+    diff.rename('diff',inplace=True)
+    aggregated_diff = diff.groupby(level = [1]).sum()
+
+
+    aggregated = pd.concat([aggregated_field,aggregated_diff,aggregated_names],axis=1)
+
+    return playerinfo, aggregated,
 
 
 ##
-d1 = '2026-11-05-12h'
-d2 = '2026-11-06-11h'
+d1 = '2026-11-04-00h'
+d2 = '2026-11-15-00h'
 
 tstart = int(f'{d1[:4]}{d1[5:7]}{d1[8:10]}{d1[11:13]}')
 tstop = int(f'{d2[:4]}{d2[5:7]}{d2[8:10]}{d2[11:13]}')
 
 playerlist = ['Mattimeo', 'Cat_Woman', 'AntiDot', 'antman', 'cytaf', 'Gadestryll', 'louispretends']
 
-p_dic, d_dic = integrate(tstart,tstop,playerlist=playerlist)
+playerinfo, aggregated, = aggregate_data(tstart,tstop,playerlist=playerlist, ally = 'SCF')
 
 ##
 s = ''
