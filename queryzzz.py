@@ -117,7 +117,7 @@ def filter(players, playerlist = None, ally = None, rank_re = None):
 
 ##
 
-def aggregate_data(startdate = StartOfTime, stopdate=EndOfTime, playerlist = None, ally = None, rank_re = None):
+def aggregate_data(startdate = StartOfTime, stopdate=EndOfTime, playerlist = None, ally = None, rank_re = None, etable = 7):
 
     # get corresponding versions names
     versions = filterdate(startdate,stopdate)
@@ -134,14 +134,16 @@ def aggregate_data(startdate = StartOfTime, stopdate=EndOfTime, playerlist = Non
     playerinfo.set_index(['version', 'id'], inplace = True)
 
     playerinfo['prod'] = 2*playerinfo['field']
-
+    # return playerinfo, 0
     MasterMask = ~(pd.isna(playerinfo['masterPlayerId']))
     for version, Id in playerinfo.index: # todo : faire en vectoriel, sans boucle : /
         if MasterMask[version, Id]:
-            MasterId = playerinfo[version, Id]['masterPlayerId']
-            loot = playerinfo[version, Id]['prod'] * .2  # pour le moment. en vrai faudrait chopper la valeur d'eatble a puceron
-            playerinfo[version, Id]['prod'] -= loot
-            playerinfo[version, MasterId]['prod'] += loot
+            MasterId = playerinfo.loc[version, Id]['masterPlayerId']
+            loot = playerinfo.loc[version, Id]['prod'] * (20+etable)/100  # pour le moment. en vrai faudrait chopper la valeur d'eatble a puceron
+            loot = int(loot)
+            # print(loot)
+            playerinfo['prod'].loc[version, Id] = playerinfo['prod'].loc[version, Id] - loot
+            playerinfo['prod'].loc[version, MasterId] = playerinfo['prod'].loc[version, MasterId] + loot
 
     aggregated_field = playerinfo.groupby(level = [1])['prod'].sum()    # pour chaque joueur : somme de la production sur la periode
     aggregated_names = playerinfo.groupby(level = [1])['pseudo'].max()  # nom du joueur selon l'ID
@@ -173,24 +175,24 @@ def format_answers(aggregatd, unit):
         diff   = aggregated.loc[id]['diff']
         diff   = round(diff/udic[unit])
 
-        if diff < 0 : color = 'c5130f'
+        if diff > 0 : color = 'c5130f'
         else : color = '09750c'
 
         outstr = outstr + f'\n - {pseudo} : {prod}{unit} ([color=#{color}]{diff:+.0f}{unit}[/color])'
     return outstr
 
 ##
-tstart = timestamp(2026110400)
-tstop = timestamp(2026111500)
-datestr = f'Du [b]{tstart.fmt}[/b] à [b]{tstop.fmt}[/b]\n'
+tstart = timestamp(2026111513)
+tstop  = timestamp(2026111522)
+datestr = f'Du [b]{tstart.fmt}[/b] au [b]{tstop.fmt}[/b]\n'
 
 ##
-playerlist = ['Mattimeo', 'Cat_Woman', 'AntiDot', 'antman', 'cytaf', 'Gadestryll', 'louispretends']
+playerlist = ['Mattimeo', 'Gadestryll']
 playerinfo, aggregated, = aggregate_data(tstart,tstop,playerlist=playerlist, ally = 'SCF')
 
 ##
 
-outstr = format_answers(aggregated, 'M')
+outstr = format_answers(aggregated, 'k')
 
 outstr = datestr+outstr
 print(outstr)
