@@ -17,6 +17,9 @@ class timestamp():
         if isinstance(stamp,timestamp): # handles the case when another timestamp object is given as input
             stamp = stamp.fullstamp
 
+        elif int(stamp) < 2e10 :
+            stamp = int(stamp) * 100
+
         shortstamp = int(int(stamp)/100)
         roundstamp = shortstamp*100
 
@@ -32,6 +35,8 @@ class timestamp():
         self.hour = int(str(stamp)[8:10])
         self.minute = int(str(stamp)[10:12])
 
+        self.fmt = self.__fmt__()
+
     def __eq__(self, other):
         return self.shortstamp == other.shortstamp
 
@@ -42,6 +47,8 @@ class timestamp():
     def __str__(self):
         return str(self.fullstamp)
 
+    def __fmt__(self):
+        return f'{self.day}/{self.month} {self.year} à {self.hour}h'
 def now():
     return timestamp(time.strftime('%Y%m%d%H%M'))
 
@@ -136,46 +143,55 @@ def aggregate_data(startdate = StartOfTime, stopdate=EndOfTime, playerlist = Non
             playerinfo[version, Id]['prod'] -= loot
             playerinfo[version, MasterId]['prod'] += loot
 
-    aggregated_field = playerinfo.groupby(level = [1])['prod'].sum()
-    aggregated_names = playerinfo.groupby(level = [1])['pseudo'].max()
+    aggregated_field = playerinfo.groupby(level = [1])['prod'].sum()    # pour chaque joueur : somme de la production sur la periode
+    aggregated_names = playerinfo.groupby(level = [1])['pseudo'].max()  # nom du joueur selon l'ID
 
-    aggregated_mean = playerinfo.groupby(level = [0])['prod'].mean()
-    diff = playerinfo['prod'] - aggregated_mean
+    aggregated_mean = playerinfo.groupby(level = [0])['prod'].mean()    # pour chaque heure : prod totale de l'ally
+    diff = playerinfo['prod'] - aggregated_mean                         # difference entre la prod du joueuer et la prod de l'ally cette heure là
     diff.rename('diff',inplace=True)
-    aggregated_diff = diff.groupby(level = [1]).sum()
+    aggregated_diff = diff.groupby(level = [1]).sum()                   # pour chaque joueur : somme des differences sur la periode de calcul
 
 
     aggregated = pd.concat([aggregated_field,aggregated_diff,aggregated_names],axis=1)
 
     return playerinfo, aggregated,
 
+##
+
+udic = {''  : 1,
+        'k' : 1e3,
+        'M' : 1e6,
+        'G' : 1e9,
+        'T' : 1e12,}
+
+def format_answers(aggregatd, unit):
+    outstr = ''
+    for id in aggregated.index :
+        pseudo = aggregated.loc[id]['pseudo']
+        prod   = aggregated.loc[id]['prod']
+        prod   = round(prod/udic[unit])
+        diff   = aggregated.loc[id]['diff']
+        diff   = round(diff/udic[unit])
+
+        if diff < 0 : color = 'c5130f'
+        else : color = '09750c'
+
+        outstr = outstr + f'\n - {pseudo} : {prod}{unit} ([color=#{color}]{diff:+.0f}{unit}[/color])'
+    return outstr
 
 ##
-d1 = '2026-11-04-00h'
-d2 = '2026-11-15-00h'
+tstart = timestamp(2026110400)
+tstop = timestamp(2026111500)
+datestr = f'Du [b]{tstart.fmt}[/b] à [b]{tstop.fmt}[/b]\n'
 
-tstart = int(f'{d1[:4]}{d1[5:7]}{d1[8:10]}{d1[11:13]}')
-tstop = int(f'{d2[:4]}{d2[5:7]}{d2[8:10]}{d2[11:13]}')
-
+##
 playerlist = ['Mattimeo', 'Cat_Woman', 'AntiDot', 'antman', 'cytaf', 'Gadestryll', 'louispretends']
-
 playerinfo, aggregated, = aggregate_data(tstart,tstop,playerlist=playerlist, ally = 'SCF')
 
 ##
-s = ''
-s = s+f'Du [b]{d1[8:10]}/{d1[5:7]}/{d1[:4]}[/b] à {d1[11:13]}h '
-s = s+f'au [b]{d2[8:10]}/{d2[5:7]}/{d2[:4]}[/b] à {d2[11:13]}h\n\n'
 
-fulld = 0
-for name in p_dic:
-    d = d_dic[name]
-    fulld+=d # verify that this is 0 in the end
-    if d < 0 : color = 'c5130f'
-    else : color = '09750c'
-    s = s+f'\t{name} : {p_dic[name]} ([color=#{color}]{d_dic[name]:+.0f}[/color])\n'
+outstr = format_answers(aggregated, 'M')
 
-print(s)
-print(fulld)
-
-
+outstr = datestr+outstr
+print(outstr)
 
