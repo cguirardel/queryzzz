@@ -182,12 +182,14 @@ def format_answers(aggregatd, unit):
     return outstr
 
 ##
-tstart = timestamp(2026111513)
-tstop  = timestamp(2026111522)
-datestr = f'Du [b]{tstart.fmt}[/b] au [b]{tstop.fmt}[/b]\n'
+tstart = timestamp(2026112618)
+tstop  = timestamp(2026113023)
+datestr = f'Production du [b]{tstart.fmt}[/b] au [b]{tstop.fmt}[/b]\n'
 
 ##
-playerlist = ['Mattimeo', 'Gadestryll']
+# playerlist = ['Mattimeo', 'Gadestryll']
+playerlist = ['Mattimeo', 'Gadestryll','antman','Cat_Woman','AntiDot','cytaf','louispretends','Freazy']
+# playerlist = ['louispretends']
 playerinfo, aggregated, = aggregate_data(tstart,tstop,playerlist=playerlist, ally = 'SCF')
 
 ##
@@ -196,4 +198,8 @@ outstr = format_answers(aggregated, 'k')
 
 outstr = datestr+outstr
 print(outstr)
+
+
+
+
 
