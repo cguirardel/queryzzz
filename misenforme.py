@@ -18,15 +18,17 @@ def mef(txt, unit = ''):
 
 
 txt = """
-Soit en comptant les convois :
-- Gadestryll : +4,5
-- antman : -53,5
-- Mattimeo : +172
-- Cat_Woman : -6,5
-- AntiDot : -49
-- cytaf : -24
-- louispretends : -24
-- Freazy : -21
+Gadestryll	-69,7
+Antman	-44,8
+Mattimeo	191,4
+Cat_Woman	12,8
+AntiDot	-60,4
+cytaf	-53,5
+Louispretends	-28,2
+Freazy	45
+Alexis	4,5
+Meony	2
+checksum	-0,9
 """
 
 
