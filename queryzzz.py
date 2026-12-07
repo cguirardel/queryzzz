@@ -3,7 +3,7 @@ import requests         # for querying the API
 import pandas as pd     # the popular data management library
 # import numpy as np
 import functools        # tools for writing classes
-import re               # regular expressions
+# import re               # regular expressions
 import time             # time handling functions
 
 url = r'https://s5.fourmizzz.fr' # adress of the API
@@ -166,7 +166,7 @@ udic = {''  : 1,
         'G' : 1e9,
         'T' : 1e12,}
 
-def format_answers(aggregatd, unit):
+def format_answers(aggregated, unit):
     outstr = ''
     for id in aggregated.index :
         pseudo = aggregated.loc[id]['pseudo']
@@ -182,22 +182,24 @@ def format_answers(aggregatd, unit):
     return outstr
 
 ##
-tstart = timestamp(2026120420)
-tstop  = timestamp(2026120722)
-datestr = f'Production du [b]{tstart.fmt}[/b] au [b]{tstop.fmt}[/b]\n'
 
-##
-# playerlist = ['Mattimeo', 'Gadestryll']
 playerlist = ['Mattimeo', 'Gadestryll','antman','Cat_Woman','AntiDot','cytaf','louispretends','Freazy','RNLataupe','Meony']
-# playerlist = ['louispretends']
-playerinfo, aggregated, = aggregate_data(tstart,tstop,playerlist=playerlist, ally = 'SCF')
 
-##
 
-outstr = format_answers(aggregated, 'k')
+def main(tstart, tstop, playerlist):
+    datestr = f'Production du [b]{tstart.fmt}[/b] au [b]{tstop.fmt}[/b]\n'
 
-outstr = datestr+outstr
-print(outstr)
+    playerinfo, aggregated, = aggregate_data(tstart,tstop,playerlist=playerlist, ally = 'SCF')
+    outstr = format_answers(aggregated, 'k')
+
+    outstr = datestr+outstr
+    return outstr
+
+
+if __name__ == '__main__':
+    outstr = main(tstart, tstop)
+    main(tstart, tstop, playerlist)
+    print(outstr)
 
 
 
