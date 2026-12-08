@@ -13,7 +13,7 @@ keys = ['id', 'alliance', 'pseudo', 'field', 'grade', 'masterPlayerId'] # other 
 
 @functools.total_ordering
 class timestamp():
-    def __init__(self,stamp):
+    def __init__(self,stamp = None):
         if isinstance(stamp,timestamp): # handles the case when another timestamp object is given as input
             stamp = stamp.fullstamp
 
@@ -48,7 +48,7 @@ class timestamp():
         return str(self.fullstamp)
 
     def __fmt__(self):
-        return f'{self.day}/{self.month} {self.year} à {self.hour}h'
+        return f'{self.day}/{self.month}/{self.year}-{self.hour}h'
 def now():
     return timestamp(time.strftime('%Y%m%d%H%M'))
 
@@ -185,7 +185,8 @@ def format_answers(aggregated, unit):
 
 playerlist = ['Mattimeo', 'Gadestryll','antman','Cat_Woman','AntiDot','cytaf','louispretends','Freazy','RNLataupe','Meony']
 
-
+tstart = timestamp(2026120810)
+tstop = now()
 def main(tstart, tstop, playerlist):
     datestr = f'Production du [b]{tstart.fmt}[/b] au [b]{tstop.fmt}[/b]\n'
 
@@ -197,8 +198,7 @@ def main(tstart, tstop, playerlist):
 
 
 if __name__ == '__main__':
-    outstr = main(tstart, tstop)
-    main(tstart, tstop, playerlist)
+    outstr = main(tstart, tstop, playerlist)
     print(outstr)
 
 
