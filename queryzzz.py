@@ -3,7 +3,7 @@ import requests         # for querying the API
 import pandas as pd     # the popular data management library
 # import numpy as np
 import functools        # tools for writing classes
-import re               # regular expressions
+# import re               # regular expressions
 import time             # time handling functions
 
 url = r'https://s5.fourmizzz.fr' # adress of the API
@@ -13,7 +13,7 @@ keys = ['id', 'alliance', 'pseudo', 'field', 'grade', 'masterPlayerId'] # other 
 
 @functools.total_ordering
 class timestamp():
-    def __init__(self,stamp):
+    def __init__(self,stamp = None):
         if isinstance(stamp,timestamp): # handles the case when another timestamp object is given as input
             stamp = stamp.fullstamp
 
@@ -48,7 +48,7 @@ class timestamp():
         return str(self.fullstamp)
 
     def __fmt__(self):
-        return f'{self.day}/{self.month} {self.year} à {self.hour}h'
+        return f'{self.day}/{self.month}/{self.year}-{self.hour}h'
 def now():
     return timestamp(time.strftime('%Y%m%d%H%M'))
 
@@ -166,7 +166,7 @@ udic = {''  : 1,
         'G' : 1e9,
         'T' : 1e12,}
 
-def format_answers(aggregatd, unit):
+def format_answers(aggregated, unit):
     outstr = ''
     for id in aggregated.index :
         pseudo = aggregated.loc[id]['pseudo']
@@ -182,22 +182,24 @@ def format_answers(aggregatd, unit):
     return outstr
 
 ##
-tstart = timestamp(2026112618)
-tstop  = timestamp(2026113023)
-datestr = f'Production du [b]{tstart.fmt}[/b] au [b]{tstop.fmt}[/b]\n'
 
-##
-# playerlist = ['Mattimeo', 'Gadestryll']
-playerlist = ['Mattimeo', 'Gadestryll','antman','Cat_Woman','AntiDot','cytaf','louispretends','Freazy']
-# playerlist = ['louispretends']
-playerinfo, aggregated, = aggregate_data(tstart,tstop,playerlist=playerlist, ally = 'SCF')
+playerlist = ['Mattimeo', 'Gadestryll','antman','Cat_Woman','AntiDot','cytaf','louispretends','Freazy','RNLataupe','Meony']
 
-##
+tstart = timestamp(2026120810)
+tstop = now()
+def main(tstart, tstop, playerlist):
+    datestr = f'Production du [b]{tstart.fmt}[/b] au [b]{tstop.fmt}[/b]\n'
 
-outstr = format_answers(aggregated, 'k')
+    playerinfo, aggregated, = aggregate_data(tstart,tstop,playerlist=playerlist, ally = 'SCF')
+    outstr = format_answers(aggregated, 'k')
 
-outstr = datestr+outstr
-print(outstr)
+    outstr = datestr+outstr
+    return outstr
+
+
+if __name__ == '__main__':
+    outstr = main(tstart, tstop, playerlist)
+    print(outstr)
 
 
 

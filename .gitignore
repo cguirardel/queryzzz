@@ -1,0 +1,7 @@
+build
+*.spec
+tkhello*
+**/_internal
+**/*.exe
+*.png
+dist
