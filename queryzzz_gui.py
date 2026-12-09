@@ -26,13 +26,24 @@ try :
         return ans_dic
     setupfile = 'queryzzz_setup.txt'
     logfile   = 'queryzzz_log.txt'
+    open(logfile,'w') # clear log
     # with open(setupfile,'w') as f:
     #     f.write(f'#LASTRUN {now()}')
 
     try :
         params = load_setup(setupfile)
         lastrun = timestamp(params['LASTRUN'])
-    except : pass
+    except Exception as E:
+        with open(logfile,'a') as f:
+            f.write(str(E))
+
+            f.write('\n')
+    try :
+        etable = params['ETABLE']
+    except Exception as E:
+        with open(logfile,'a') as f:
+            f.write(str(E))
+            f.write('\n')
     ##
 
     # f = open('queryzzz_setup.txt','w')
@@ -62,6 +73,18 @@ try :
     txt_stop.pack()
     txt_stop.insert('1',now().fmt)
 
+
+    lbletable = tk.Label(window, text="Etable a puceron")
+    lbletable.pack()
+    txt_etable = tk.Entry(window, width=14)
+    txt_etable.pack()
+    try :
+        txt_etable.insert('1',etable)
+    except Exception as E:
+        with open(logfile,'a') as f:
+            f.write(str(E))
+        # raise E
+
     def re2date(date):
         exp = r'(\d?\d)[^\d](\d?\d)[^\d](\d?\d?\d\d)[^\d](\d?\d).*'
         # print(exp,date)
@@ -88,9 +111,12 @@ try :
             stopdate = timestamp(re2date(stop))
             # print(startdate, stopdate)
 
-            answer = main(startdate,stopdate,default_player_list)
+            etable = txt_etable.get()
+
+            answer = main(startdate,stopdate,default_player_list,etable)
             with open(setupfile,'w') as f:
-                f.write(f'#LASTRUN {stopdate}')
+                f.write(f'#LASTRUN {stopdate}\n')
+                f.write(f'#ETABLE {etable}\n')
         except Exception as E :
             answer = 'Une erreur est survenue : \n'+str(E)+'\nMerci de contacter Gadestryll\n\n'
         out.delete("1.0", tk.END)
@@ -114,6 +140,8 @@ try :
     window.mainloop()
 ##
 except Exception as E:
-    with open(logfile,'w') as f:
+    with open(logfile,'a') as f:
         f.write(str(E))
+
+        f.write('\n')
         raise E

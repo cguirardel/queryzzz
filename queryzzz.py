@@ -166,39 +166,41 @@ udic = {''  : 1,
         'G' : 1e9,
         'T' : 1e12,}
 
-def format_answers(aggregated, unit):
+
+def format_answers(aggregated, unit, ndigits = 1):
     outstr = ''
     for id in aggregated.index :
         pseudo = aggregated.loc[id]['pseudo']
         prod   = aggregated.loc[id]['prod']
-        prod   = round(prod/udic[unit])
+        # prod   = round(prod/udic[unit],ndigits)
+        prod = format(prod/udic[unit],f'.{ndigits}f')
         diff   = aggregated.loc[id]['diff']
-        diff   = round(diff/udic[unit])
-
+        # diff   = round(diff/udic[unit],ndigits)
         if diff > 0 : color = 'c5130f'
         else : color = '09750c'
+        diff = format(diff/udic[unit],f'+.{ndigits}f')
 
-        outstr = outstr + f'\n - {pseudo} : {prod}{unit} ([color=#{color}]{diff:+.0f}{unit}[/color])'
+        outstr = outstr + f'\n - {pseudo} : {prod}{unit} ([color=#{color}]{diff}{unit}[/color])'.replace('.',',')
     return outstr
 
 ##
 
-playerlist = ['Mattimeo', 'Gadestryll','antman','Cat_Woman','AntiDot','cytaf','louispretends','Freazy','RNLataupe','Meony']
+playerlist = ['Mattimeo', 'Gadestryll','antman','Cat_Woman','AntiDot','cytaf','louispretends','Freazy','RNLataupe','Meony', 'Alexis52']
 
 tstart = timestamp(2026120810)
 tstop = now()
-def main(tstart, tstop, playerlist):
+def main(tstart, tstop, playerlist, etable):
     datestr = f'Production du [b]{tstart.fmt}[/b] au [b]{tstop.fmt}[/b]\n'
 
-    playerinfo, aggregated, = aggregate_data(tstart,tstop,playerlist=playerlist, ally = 'SCF')
-    outstr = format_answers(aggregated, 'k')
+    playerinfo, aggregated, = aggregate_data(tstart,tstop,playerlist=playerlist, etable = etable)
+    outstr = format_answers(aggregated, 'M')
 
     outstr = datestr+outstr
     return outstr
 
 
 if __name__ == '__main__':
-    outstr = main(tstart, tstop, playerlist)
+    outstr = main(tstart, tstop, playerlist, 7)
     print(outstr)
 
 
