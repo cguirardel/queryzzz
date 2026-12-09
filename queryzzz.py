@@ -63,7 +63,7 @@ def queryzzz(qry):
     ans = requests.get(f'{url}{qry}')
     if ans.status_code  == 200 : #200 = OK
         return ans.json()
-    else : raise ValueError('api return status code {ans.status_code}')
+    else : raise ValueError(f'api return status code {ans.status_code}')
 
 def querylast():
     versions = queryzzz(r'/api/exports/')
