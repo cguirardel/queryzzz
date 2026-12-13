@@ -111,7 +111,7 @@ try :
             stopdate = timestamp(re2date(stop))
             # print(startdate, stopdate)
 
-            etable = txt_etable.get()
+            etable = int(txt_etable.get())
 
             answer = main(startdate,stopdate,default_player_list,etable)
             with open(setupfile,'w') as f:
