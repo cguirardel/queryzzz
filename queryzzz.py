@@ -107,11 +107,12 @@ def filter(players, playerlist = None, ally = None, rank_re = None):
 
         pflag = playerlist is None or (p['pseudo'] in playerlist)
         aflag = ally is None or (p['alliance'] == ally)
+        hmask = not p['onHoliday']
 
         if rank_re is not None : raise NotImplementedError('Work in progress...')
         else : reflag = True
 
-        if pflag and aflag and reflag :
+        if pflag and aflag and reflag and hmask :
             ans.append(p)
     return ans
 
@@ -142,8 +143,8 @@ def aggregate_data(startdate = StartOfTime, stopdate=EndOfTime, playerlist = Non
             loot = playerinfo.loc[version, Id]['prod'] * (20+etable)/100  # pour le moment. en vrai faudrait chopper la valeur d'eatble a puceron
             loot = int(loot)
             # print(loot)
-            playerinfo['prod'].loc[version, Id] = playerinfo['prod'].loc[version, Id] - loot
-            playerinfo['prod'].loc[version, MasterId] = playerinfo['prod'].loc[version, MasterId] + loot
+            playerinfo.loc[(version, Id),'prod'] -= loot
+            playerinfo.loc[(version, MasterId),'prod'] += loot
 
     aggregated_field = playerinfo.groupby(level = [1])['prod'].sum()    # pour chaque joueur : somme de la production sur la periode
     aggregated_names = playerinfo.groupby(level = [1])['pseudo'].max()  # nom du joueur selon l'ID
@@ -187,7 +188,7 @@ def format_answers(aggregated, unit, ndigits = 1):
 
 playerlist = ['Mattimeo', 'Gadestryll','antman','Cat_Woman','AntiDot','cytaf','louispretends','Freazy','RNLataupe','Meony', 'Alexis52']
 
-tstart = timestamp(2026120810)
+tstart = timestamp(2026121410)
 tstop = now()
 def main(tstart, tstop, playerlist, etable):
     datestr = f'Production du [b]{tstart.fmt}[/b] au [b]{tstop.fmt}[/b]\n'
