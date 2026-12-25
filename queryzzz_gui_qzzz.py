@@ -9,34 +9,7 @@ from queryzzz import timestamp, playerlist as default_player_list, aggregate_dat
 from queryzzz_gui_utils import load_setup, clear_log, log_error, re2date, setupfile, logfile
 
 ##
-def maintab(window,tabControl):
-
-    def query():
-        out.delete("1.0", tk.END)
-        out.insert('1.0','Requete en cours...\n\n')
-        window.update()
-        window.update_idletasks()
-        try :
-            start = txt_start.get()
-            startdate = timestamp(re2date(start))
-
-            stop = txt_stop.get()
-            stopdate = timestamp(re2date(stop))
-
-            etable = int(txt_etable.get())
-
-            answer = main(startdate,stopdate,default_player_list,etable)
-            with open(setupfile,'w') as f:
-                f.write(f'#LASTRUN {stopdate}\n')
-                f.write(f'#ETABLE {etable}\n')
-        except Exception as E :
-            answer = 'Une erreur est survenue : \n'+str(E)+'\nMerci de contacter Gadestryll\n\n'
-        out.delete("1.0", tk.END)
-        out.insert('1.0',answer)
-        with open(logfile,'w') as f:
-            f.write(answer)
-        window.update()
-        window.update_idletasks()
+def maintab(window,tabControl,etable,lastrun):
 
     tab = ttk.Frame(tabControl)
     lblstart = tk.Label(tab, text="Début : JJ/MM/AAAA-HH")
@@ -47,10 +20,8 @@ def maintab(window,tabControl):
 
     lblstop = tk.Label(tab, text="Fin : JJ/MM/AAAA-HH")
     lblstop.pack()
-    try :
-        txt_start.insert('1',lastrun.fmt)
-    except :
-        pass
+    try : txt_start.insert('1',lastrun.fmt)
+    except : pass
 
     #
     txt_stop = tk.Entry(tab, width=14)
@@ -63,14 +34,10 @@ def maintab(window,tabControl):
     txt_etable = tk.Entry(tab, width=14)
     txt_etable.pack()
 
-    try :
-        txt_etable.insert('1',etable)
-    except Exception as E:
-        with open(logfile,'a') as f:
-            f.write(str(E))
+    txt_etable.insert('1',etable)
 
     # Button to print input
-    btn = tk.Button(tab, command=query, text="Go !")
+    btn = tk.Button(tab, text="Go !")
     btn.pack()
 
 
@@ -80,7 +47,7 @@ def maintab(window,tabControl):
 
 
 
-    return tab
+    return tab,out,txt_start,txt_stop,txt_etable,btn
 
 ##
 

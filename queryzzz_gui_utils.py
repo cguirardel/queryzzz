@@ -52,4 +52,10 @@ def re2date(date):
     # print(jour, mois, an, heure)
     return date
 
-
+##
+def fmt_list(player_list):
+    out = ''
+    for p in player_list:
+        out = f'{out}{p}, '
+    out = out[:-2]
+    return out
