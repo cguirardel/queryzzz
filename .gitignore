@@ -5,3 +5,5 @@ tkhello*
 **/*.exe
 *.png
 dist
+queryzzz_log.txt
+queryzzz_setup.txt
