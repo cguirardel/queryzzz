@@ -97,6 +97,8 @@ class my_gui():
     def getlist(self):
         ptext = self.plist.get('1.0', 'end-1c')
         player_list = ptext.split('\n')
+        while '' in player_list:
+            player_list.remove('')
         return [p.strip() for p in player_list]
 
 ##
